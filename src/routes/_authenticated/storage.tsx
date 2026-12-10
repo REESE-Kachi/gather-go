@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowDownAZ,
   ArrowUpAZ,
@@ -62,6 +63,7 @@ import {
   type FolderRow,
 } from "@/lib/data";
 import { pageHead } from "@/lib/head";
+import { getSharedFileLink } from "@/lib/shared-files.functions";
 import { canEdit, fileKind, formatBytes, sortFiles, type SortDir, type SortKey } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
@@ -125,6 +127,7 @@ function StoragePage() {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState(false);
   const [dropOver, setDropOver] = useState<string | null>(null);
+  const sharedLink = useServerFn(getSharedFileLink);
 
   const view: View = VIEWS.some((v) => v.value === search.view) ? (search.view as View) : "mine";
   const sort: SortKey = SORTS.some((s) => s.value === search.sort) ? (search.sort as SortKey) : "name";
@@ -198,15 +201,13 @@ function StoragePage() {
   }
 
   async function download(file: FileRow) {
-    const { data, error } = await supabase.storage
-      .from(FILE_BUCKET)
-      .createSignedUrl(file.storage_path, 60, { download: file.name });
-    if (error || !data) {
+    const url = await fileUrl(file, canEdit(file, user.id), sharedLink, true);
+    if (!url) {
       toast.error("Couldn't download the file. Please try again.");
       return;
     }
     const a = document.createElement("a");
-    a.href = data.signedUrl;
+    a.href = url;
     a.download = file.name;
     document.body.appendChild(a);
     a.click();
@@ -311,7 +312,7 @@ function StoragePage() {
           return (
             <li key={file.id} className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-soft">
               <div className="relative">
-                <Thumbnail file={file} />
+                <Thumbnail file={file} own={own} sharedLink={sharedLink} />
                 {file.starred && own && (
                   <Star className="absolute top-2 left-2 size-4 fill-tag-amber text-tag-amber" aria-label="Starred" />
                 )}
@@ -605,17 +606,27 @@ function StoragePage() {
   );
 }
 
-function Thumbnail({ file }: { file: FileRow }) {
+type SharedLink = (args: { data: { fileId: string; download: boolean } }) => Promise<{ path: string | null }>;
+
+/** Owners read their files straight from storage; everyone else gets a link the server checks first. */
+async function fileUrl(file: FileRow, own: boolean, sharedLink: SharedLink, download: boolean): Promise<string | null> {
+  if (own) {
+    const { data, error } = await supabase.storage
+      .from(FILE_BUCKET)
+      .createSignedUrl(file.storage_path, download ? 60 : 3600, download ? { download: file.name } : {});
+    return error || !data ? null : data.signedUrl;
+  }
+  const { path } = await sharedLink({ data: { fileId: file.id, download } });
+  return path ? `${import.meta.env['VITE_SUPABASE_URL']}${path}` : null;
+}
+
+function Thumbnail({ file, own, sharedLink }: { file: FileRow; own: boolean; sharedLink: SharedLink }) {
   const isImage = file.mime_type.startsWith("image/");
   const { data: url } = useQuery({
-    queryKey: ["thumbnail", file.storage_path],
+    queryKey: ["thumbnail", file.id, own],
     enabled: isImage,
-    staleTime: 50 * 60 * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(FILE_BUCKET).createSignedUrl(file.storage_path, 3600);
-      if (error) throw new Error(error.message);
-      return data.signedUrl;
-    },
+    staleTime: own ? 50 * 60 * 1000 : 4 * 60 * 1000,
+    queryFn: () => fileUrl(file, own, sharedLink, false),
   });
 
   const Icon = isImage
