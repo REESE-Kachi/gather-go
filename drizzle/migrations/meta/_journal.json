@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796909321097,
+      "tag": "0000_create_workspace_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796909384665,
+      "tag": "0001_add_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796909710293,
+      "tag": "0002_add_day_notes",
+      "breakpoints": true
+    }
+  ]
+}

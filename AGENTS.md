@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Data access: signed-in screens under `src/routes/_authenticated/` read and write through the browser Supabase client with RLS; query options live in `src/lib/data.ts`. Why: every table is owner-scoped by RLS, so no server function is needed.
+- Sharing: every shareable table has `user_id` and a `shared` flag; SELECT policies allow owner OR shared, writes are owner-only, and the UI gates edits with `canEdit` from `src/lib/workspace.ts`. Why: one rule for all item types.
+- Every signed-in screen starts with `PageHeader` (menu button, centered title, one plus action) from `src/components/app-shell.tsx`. Why: matches the user's wireframe.
+- Event create/edit goes through `EventDialog` in `src/components/event-dialog.tsx`. Why: home, calendar and day pages share it.
+- Filters, sort and search text live in route search params, not component state.
