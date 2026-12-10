@@ -36,3 +36,4 @@ use the editor.
 - Every signed-in screen starts with `PageHeader` (menu button, centered title, one plus action) from `src/components/app-shell.tsx`. Why: matches the user's wireframe.
 - Event create/edit goes through `EventDialog` in `src/components/event-dialog.tsx`. Why: home, calendar and day pages share it.
 - Filters, sort and search text live in route search params, not component state.
+- Theme: one dark token set in `:root` of `src/styles.css`, no `.dark` block and no theme switch. Why: the user forbids a light mode.

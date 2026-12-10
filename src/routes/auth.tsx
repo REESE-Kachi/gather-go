@@ -63,7 +63,7 @@ function AuthPage() {
             variant="outline"
             disabled={busy}
             onClick={() => signIn("google")}
-            className="h-11 w-full gap-2.5 border-[#747775] bg-[#FFFFFF] px-3 font-['Google_Sans',var(--font-sans)] text-sm leading-5 font-medium text-[#1F1F1F] hover:bg-[#F2F2F2] hover:text-[#1F1F1F]"
+            className="h-11 w-full gap-2.5 border-[#8E918F] bg-[#131314] px-3 font-['Google_Sans',var(--font-sans)] text-sm leading-5 font-medium text-[#E3E3E3] hover:bg-[#131314]/80 hover:text-[#E3E3E3]"
           >
             <GoogleLogo />
             Continue with Google
